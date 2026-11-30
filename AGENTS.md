@@ -12,6 +12,8 @@
 
 ## 2. Antes de tocar código
 
+- Lee `docs/diseno-y-arquitectura.md`: capas, flujos, estado, seguridad y despliegue.
+
 **CodeGraph** (índice de símbolos del repo): usa `codegraph_explore` (`query`, `maxFiles`, `projectPath`) antes de un grep masivo o de leer varios archivos; devuelve fuente verbatim, rutas de llamada e impacto.
 
 - `codegraph sync /home/ivan/software-dev/nemi` tras editar, pull o cambiar de rama (incremental, uso normal).
@@ -88,22 +90,29 @@ src/app/
 
 ## 5. Arquitectura y flujo de datos
 
+| Dimensión | Valor |
+| :--- | :--- |
+| **Tipo de aplicación** | SPA Angular + API REST |
+| **Arquitectura** | Módulos Angular + facade/repository + guards |
+| **Modelo de datos** | API-driven; `localStorage` para auth; caché TanStack Query |
+| **Renderizado** | CSR (SPA Angular) |
+| **Estado** | Angular signals + TanStack Query |
+| **i18n** | No aplica (solo español) |
+| **Auth** | JWT (`localStorage`) + guards por rol |
+| **Rate limiting** | No aplica (en el API) |
+| **Validación** | Reactive Forms |
+| **Migraciones** | No aplica (sin DB) |
+
 La aplicación usa carga perezosa (**lazy loading**) para optimizar el tiempo de carga inicial.
 
 ### 5.1 Guards y roles
 
 - `AuthGuard`: exige sesión válida; redirige a `/login`.
 - `RoleGuard`: lee `data.expectedRoles` (arreglo) o `data.expectedRole` (texto), valida con `hasAnyRole()` y muestra un SweetAlert de acceso denegado.
-- Rutas con roles: `dashboard`, `mantenimientos` y `reportes` (Administrador, Técnico, Almacén); `usuarios` (Administrador).
+- Rutas con roles: `dashboard`, `licencias`, `asignaciones` y `reportes` (Administrador, Técnico, Almacén); `mantenimientos` (Administrador, Técnico); `usuarios` (Administrador). `gestion-activos`, `solicitudes`, `incidencias` y `configuracion` solo exigen `AuthGuard` (cualquier rol autenticado).
 - Redirección por defecto: `"" → login`; acceso denegado → `/gestion-activos` para empleados, `/dashboard` para el resto.
 
-### 5.2 Patrón facade + repository
-
-- **`application/*.facade.ts`**: estado y casos de uso con `signal`/`computed` + `injectQuery`/`injectMutation`. Es lo que consumen los componentes.
-- **`infrastructure/*.repository.ts`**: única capa que habla con la API (`HttpClient`).
-- **Componentes**: no inyectan `HttpClient` directamente; consumen facades o servicios del módulo.
-
-### 5.3 Servicios clave
+### 5.2 Servicios clave
 
 | Servicio              | Ruta                                                | Responsabilidad                                                                                                                                                                                                                                                                                                                                   |
 | :-------------------- | :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -154,7 +163,11 @@ bun run format
 
 ## 8. Convenciones y reglas críticas
 
-### 8.1 Código y UI
+### 8.1 Ejecución de checks
+
+- No ejecutar tests ni linter de forma reactiva tras cada cambio; acumula los cambios y corre todo una sola vez al final.
+
+### 8.2 Código y UI
 
 1. **Consistencia de tema (dark/light):** toda vista, tabla, modal o formulario debe usar las variables semánticas de `src/styles/_tokens.scss` (`--bg`, `--surface`, `--text`, `--border`, `--primary`, etc.) y funcionar en ambos temas.
 2. **Estado del servidor con TanStack Query:** la UI consume facades con signals; no añadas `HttpClient` directo en componentes ni lógica de caché manual.
@@ -162,7 +175,7 @@ bun run format
 4. **Pruebas unitarias:** si agregas o modificas un servicio o componente, actualiza su `.spec.ts` y verifica con `bun run test`. Reutiliza los proveedores de `src/testing/test-providers.ts`.
 5. **Formato:** todo el código pasa por Biome (`bun run check`); no introduzcas estilos de formato distintos.
 
-### 8.2 Seguridad y cabeceras (`public/_headers`)
+### 8.3 Seguridad y cabeceras (`public/_headers`)
 
 El archivo `public/_headers` se sincroniza con Cloudflare Pages en cada despliegue. La CSP define:
 
@@ -194,9 +207,7 @@ El despliegue es en **Cloudflare Pages** con `public/_headers`, que define:
 
 ## 10. CI/CD
 
-`.github/workflows/ci-cd.yml` ejecuta jobs paralelos `lint` (Biome CI) y `test` (Jest). El job `deploy` corre solo en push a `main` con:
-
-```bash
-# Publica el build en Cloudflare Pages
-bunx wrangler pages deploy dist/nemi/browser --project-name=nemi --branch=main
-```
+- **Disparadores:** `push` y `pull_request` a `main`/`develop`; `concurrency` con cancelación de ejecuciones previas.
+- **Jobs (`.github/workflows/ci-cd.yml`):** `lint` → `test` → `deploy`.
+  - `deploy` publica en **Cloudflare Pages** (`wrangler pages deploy dist/nemi/browser --project-name=nemi --branch=main`) solo en `push` a `main` y con todo verde.
+- **Escaneo de secretos:** `gitleaks` (workflow reutilizable `ivndv/.github`).
