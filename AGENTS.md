@@ -90,18 +90,18 @@ src/app/
 
 ## 5. Arquitectura y flujo de datos
 
-| Dimensión | Valor |
-| :--- | :--- |
-| **Tipo de aplicación** | SPA Angular + API REST |
-| **Arquitectura** | Módulos Angular + facade/repository + guards |
-| **Modelo de datos** | API-driven; `localStorage` para auth; caché TanStack Query |
-| **Renderizado** | CSR (SPA Angular) |
-| **Estado** | Angular signals + TanStack Query |
-| **i18n** | No aplica (solo español) |
-| **Auth** | JWT (`localStorage`) + guards por rol |
-| **Rate limiting** | No aplica (en el API) |
-| **Validación** | Reactive Forms |
-| **Migraciones** | No aplica (sin DB) |
+| Dimensión              | Valor                                                      |
+| :--------------------- | :--------------------------------------------------------- |
+| **Tipo de aplicación** | SPA Angular + API REST                                     |
+| **Arquitectura**       | Módulos Angular + facade/repository + guards               |
+| **Modelo de datos**    | API-driven; `localStorage` para auth; caché TanStack Query |
+| **Renderizado**        | CSR (SPA Angular)                                          |
+| **Estado**             | Angular signals + TanStack Query                           |
+| **i18n**               | No aplica (solo español)                                   |
+| **Auth**               | JWT (`localStorage`) + guards por rol                      |
+| **Rate limiting**      | No aplica (en el API)                                      |
+| **Validación**         | Reactive Forms                                             |
+| **Migraciones**        | No aplica (sin DB)                                         |
 
 La aplicación usa carga perezosa (**lazy loading**) para optimizar el tiempo de carga inicial.
 
